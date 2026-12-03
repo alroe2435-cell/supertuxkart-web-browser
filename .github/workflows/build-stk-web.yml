@@ -41,6 +41,8 @@ jobs:
           emar rcs "$SYS_LIB/libcrypto.a" /tmp/stub.o
           emar rcs "$SYS_LIB/libpthread.a" /tmp/stub.o
           emar rcs "$SYS_LIB/libresolv.a" /tmp/stub.o
+          emar rcs "$SYS_LIB/libatomic.a" /tmp/stub.o
+          emar rcs "$SYS_LIB/librt.a" /tmp/stub.o
 
       - name: Clone SuperTuxKart, MbedTLS & Download Assets
         env:
