@@ -30,8 +30,10 @@ jobs:
           version: '3.1.56'
 
       - name: Clone SuperTuxKart Code & Minimal Assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git clone --depth 1 https://github.com stk-code
+          gh repo clone supertuxkart/stk-code stk-code -- --depth 1
           svn export --force https://sf.net stk-code/data
           find stk-code/data/tracks -mindepth 1 -maxdepth 1 ! -name "sandtrack" ! -name "overworld" -exec rm -rf {} +
 
