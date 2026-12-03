@@ -111,12 +111,13 @@ jobs:
             -DOPENSSL_CRYPTO_LIBRARY="$SYS_LIB/libcrypto.a" \
             -DCMAKE_CXX_FLAGS="-sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1" \
             -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1 -lopenal -sALLOW_MEMORY_GROWTH=1 --preload-file ../data@/data" \
-            -DSTK_DATA_DIR="/data" 2>&1 | tee cmake.log || {
-              echo "=== EXACT ERROR ==="
-              grep -A 5 -E "CMake Error|not found|missing:" cmake.log | tail -n 25
-              exit 1
-            }
-          emmake make -j4
+            -DSTK_DATA_DIR="/data"
+
+          emmake make -j4 2>&1 | tee make.log || {
+            echo "=== EXACT COMPILER ERROR ==="
+            grep -C 3 -E "error:" make.log | tail -n 30
+            exit 1
+          }
 
       - name: Package for GitHub Pages
         run: |
