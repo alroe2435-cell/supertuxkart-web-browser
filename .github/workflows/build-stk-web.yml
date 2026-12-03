@@ -26,7 +26,7 @@ jobs:
         with:
           version: '3.1.56'
 
-      - name: Prebuild Emscripten Ports & Curl/OpenSSL Stubs
+      - name: Prebuild Emscripten Ports & Stubs
         run: |
           embuilder build sdl2 libjpeg libpng ogg vorbis zlib freetype harfbuzz
           SYS_INC="$EMSDK/upstream/emscripten/cache/sysroot/include"
@@ -39,6 +39,7 @@ jobs:
           emar rcs "$SYS_LIB/libcurl.a" /tmp/stub.o
           emar rcs "$SYS_LIB/libssl.a" /tmp/stub.o
           emar rcs "$SYS_LIB/libcrypto.a" /tmp/stub.o
+          emar rcs "$SYS_LIB/libpthread.a" /tmp/stub.o
 
       - name: Clone SuperTuxKart Code & Download Release Assets
         env:
@@ -47,6 +48,7 @@ jobs:
           gh repo clone supertuxkart/stk-code stk-code -- --depth 1
           sed -i 's/find_package(CURL REQUIRED)/find_package(CURL)/g' stk-code/CMakeLists.txt
           sed -i 's/find_package(OpenSSL REQUIRED)/find_package(OpenSSL)/g' stk-code/CMakeLists.txt
+          sed -i 's/Threads::Threads//g' stk-code/lib/angelscript/projects/cmake/CMakeLists.txt
           mkdir -p /tmp/stk-rel
           gh release download -R supertuxkart/stk-code --pattern "*linux*" -D /tmp/stk-rel || true
           for f in /tmp/stk-rel/*; do
@@ -74,6 +76,8 @@ jobs:
             -DUSE_SYSTEM_ENET=OFF \
             -DNO_SHADERS=ON \
             -DNO_SHADERC=ON \
+            -DPTHREAD_LIBRARY="$SYS_LIB/libpthread.a" \
+            -DThreads_FOUND=TRUE \
             -DSDL2_INCLUDE_DIR="$SYS_INC" \
             -DSDL2_LIBRARY="$SYS_LIB/libSDL2.a" \
             -DJPEG_INCLUDE_DIR="$SYS_INC" \
