@@ -195,7 +195,7 @@ jobs:
             -DOPENSSL_SSL_LIBRARY="$SYS_LIB/libssl.a" \
             -DOPENSSL_CRYPTO_LIBRARY="$SYS_LIB/libcrypto.a" \
             -DCMAKE_CXX_FLAGS="-ferror-limit=0 -I$MBED_INC -DENABLE_CRYPTO_ANY=1 -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1" \
-            -DCMAKE_EXE_LINKER_FLAGS="-lmbedtls_all -lresolv -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1 -lopenal -sALLOW_MEMORY_GROWTH=1 --preload-file ../data@/data" \
+            -DCMAKE_EXE_LINKER_FLAGS="-lmbedtls_all -lresolv -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1 -lopenal -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=536870912 -sSTACK_SIZE=5242880 -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=65536 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sFULL_ES3=1 -sASSERTIONS=1 --preload-file ../data@/data" \
             -DSTK_DATA_DIR="/data"
 
           emmake make -j4 2>&1 | tee make.log || {
@@ -224,28 +224,54 @@ jobs:
           <meta name="viewport" content="width=device-width, initial-scale=1">
           <title>SuperTuxKart Web</title>
           <style>
-            html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: sans-serif; }
-            #status { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 2; font-size: 14px; }
+            html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: monospace; }
             canvas { display: block; width: 100vw; height: 100vh; }
+            #log { position: fixed; top: 4px; left: 4px; right: 4px; z-index: 2; font-size: 12px;
+                   white-space: pre-wrap; pointer-events: none; text-shadow: 0 0 3px #000; }
           </style>
           </head>
           <body>
-          <div id="status">Loading...</div>
+          <div id="log"></div>
           <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
           <script>
-            var statusEl = document.getElementById('status');
+            var logEl = document.getElementById('log');
+            function L(t) { logEl.textContent += t + '\n'; }
+            var oldErr = console.error, oldLog = console.log;
+            console.error = function () { L('ERR: ' + Array.prototype.join.call(arguments, ' ')); oldErr.apply(console, arguments); };
+            console.log = function () { L(Array.prototype.join.call(arguments, ' ')); oldLog.apply(console, arguments); };
+            window.onerror = function (m) { L('JS ERROR: ' + m); };
+            window.addEventListener('unhandledrejection', function (e) { L('PROMISE ERROR: ' + e.reason); });
+
+            var t0 = Date.now();
+            function T() { return '[' + Math.round((Date.now() - t0) / 1000) + 's] '; }
+
+            var tmp = document.createElement('canvas');
+            L('WebGL2: ' + (tmp.getContext('webgl2') ? 'yes' : 'NO') + ' | WebGL1: ' + (tmp.getContext('webgl') ? 'yes' : 'NO'));
+            L('Memory hint (GB): ' + (navigator.deviceMemory || '?'));
+
+            ['supertuxkart.js', 'supertuxkart.wasm', 'supertuxkart.data'].forEach(function (f) {
+              fetch(f, { method: 'HEAD' }).then(function (r) {
+                L(f + ': HTTP ' + r.status + ', ' + (r.headers.get('content-length') || '?') + ' bytes');
+              }).catch(function (e) { L(f + ': FAILED ' + e); });
+            });
+
             var Module = {
               canvas: document.getElementById('canvas'),
-              print: function (t) { console.log(t); },
-              printErr: function (t) { console.error(t); },
-              setStatus: function (t) { statusEl.textContent = t || ''; if (!t) statusEl.style.display = 'none'; },
-              onAbort: function (w) { statusEl.style.display = 'block'; statusEl.textContent = 'Crashed: ' + w; }
+              print: function (t) { L(T() + t); },
+              printErr: function (t) { L(T() + 'ERR: ' + t); },
+              setStatus: function (t) { if (t) L(T() + 'status: ' + t); },
+              monitorRunDependencies: function (n) { L(T() + 'run dependencies left: ' + n); },
+              onAbort: function (w) { L(T() + 'ABORT: ' + w); }
             };
-            window.onerror = function (m) { statusEl.style.display = 'block'; statusEl.textContent = 'Error: ' + m; };
+
+            var s = document.createElement('script');
+            s.src = 'supertuxkart.js';
+            s.onload = function () { L(T() + 'supertuxkart.js loaded'); };
+            s.onerror = function () { L(T() + 'supertuxkart.js FAILED to load'); };
+            document.body.appendChild(s);
+
+            setTimeout(function () { L(T() + 'still waiting after 60s'); }, 60000);
           </script>
-          <script async src="supertuxkart.js"></script>
-          </body>
-          </html>
           EOF
           fi
           touch web_out/.nojekyll
