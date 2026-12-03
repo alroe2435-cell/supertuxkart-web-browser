@@ -40,6 +40,7 @@ jobs:
           emar rcs "$SYS_LIB/libssl.a" /tmp/stub.o
           emar rcs "$SYS_LIB/libcrypto.a" /tmp/stub.o
           emar rcs "$SYS_LIB/libpthread.a" /tmp/stub.o
+          emar rcs "$SYS_LIB/libresolv.a" /tmp/stub.o
 
       - name: Clone SuperTuxKart Code & Download Release Assets
         env:
@@ -77,6 +78,7 @@ jobs:
             -DNO_SHADERS=ON \
             -DNO_SHADERC=ON \
             -DPTHREAD_LIBRARY="$SYS_LIB/libpthread.a" \
+            -DLIBRESOLV_LIBRARY="$SYS_LIB/libresolv.a" \
             -DThreads_FOUND=TRUE \
             -DSDL2_INCLUDE_DIR="$SYS_INC" \
             -DSDL2_LIBRARY="$SYS_LIB/libSDL2.a" \
