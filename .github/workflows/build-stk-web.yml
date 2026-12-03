@@ -54,6 +54,7 @@ jobs:
           sed -i 's/typedef int socklen_t;//g' stk-code/lib/enet/unix.c
           sed -i 's/crypto_openssl.hpp/crypto_mbedtls.hpp/g' stk-code/src/network/crypto.hpp
           sed -i 's/ENABLE_CRYPTO_MBEDTLS/ENABLE_CRYPTO_ANY/g' stk-code/src/network/crypto_mbedtls.hpp stk-code/src/network/crypto_mbedtls.cpp
+          echo "" > stk-code/src/network/crypto_openssl.cpp
           mkdir -p /tmp/stk-rel
           gh release download -R supertuxkart/stk-code --pattern "*linux*" -D /tmp/stk-rel || true
           for f in /tmp/stk-rel/*; do
