@@ -52,6 +52,7 @@ jobs:
             -DUSE_WIIUSE=OFF \
             -DUSE_SQLITE3=OFF \
             -DNO_SHADERS=ON \
+            -DNO_SHADERC=ON \
             -DSTK_DATA_DIR="../data"
           emmake make -j4
 
