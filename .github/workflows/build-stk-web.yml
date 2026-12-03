@@ -40,7 +40,9 @@ jobs:
           emar rcs "$SYS_LIB/libssl.a" /tmp/stub.o
           emar rcs "$SYS_LIB/libcrypto.a" /tmp/stub.o
           emar rcs "$SYS_LIB/libpthread.a" /tmp/stub.o
-          emar rcs "$SYS_LIB/libresolv.a" /tmp/stub.o
+          echo 'int res_query(const char*d,int c,int t,unsigned char*a,int l){return -1;} int res_search(const char*d,int c,int t,unsigned char*a,int l){return -1;} int res_init(void){return 0;}' > /tmp/resolv_stub.c
+          emcc -c /tmp/resolv_stub.c -o /tmp/resolv_stub.o
+          emar rcs "$SYS_LIB/libresolv.a" /tmp/resolv_stub.o
           emar rcs "$SYS_LIB/libatomic.a" /tmp/stub.o
           emar rcs "$SYS_LIB/librt.a" /tmp/stub.o
 
@@ -193,7 +195,7 @@ jobs:
             -DOPENSSL_SSL_LIBRARY="$SYS_LIB/libssl.a" \
             -DOPENSSL_CRYPTO_LIBRARY="$SYS_LIB/libcrypto.a" \
             -DCMAKE_CXX_FLAGS="-ferror-limit=0 -I$MBED_INC -DENABLE_CRYPTO_ANY=1 -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1" \
-            -DCMAKE_EXE_LINKER_FLAGS="-lmbedtls_all -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1 -lopenal -sALLOW_MEMORY_GROWTH=1 --preload-file ../data@/data" \
+            -DCMAKE_EXE_LINKER_FLAGS="-lmbedtls_all -lresolv -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1 -lopenal -sALLOW_MEMORY_GROWTH=1 --preload-file ../data@/data" \
             -DSTK_DATA_DIR="/data"
 
           emmake make -j4 2>&1 | tee make.log || {
