@@ -42,11 +42,12 @@ jobs:
           emar rcs "$SYS_LIB/libpthread.a" /tmp/stub.o
           emar rcs "$SYS_LIB/libresolv.a" /tmp/stub.o
 
-      - name: Clone SuperTuxKart Code & Download Release Assets
+      - name: Clone SuperTuxKart, MbedTLS & Download Assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh repo clone supertuxkart/stk-code stk-code -- --depth 1 --recurse-submodules --shallow-submodules
+          gh repo clone supertuxkart/stk-code stk-code -- --depth 1
+          gh repo clone Mbed-TLS/mbedtls mbedtls-src -- --depth 1 --branch v2.28.8
           sed -i 's/find_package(CURL REQUIRED)/find_package(CURL)/g' stk-code/CMakeLists.txt
           sed -i 's/find_package(OpenSSL REQUIRED)/find_package(OpenSSL)/g' stk-code/CMakeLists.txt
           sed -i 's/Threads::Threads//g' stk-code/lib/angelscript/projects/cmake/CMakeLists.txt
@@ -68,12 +69,9 @@ jobs:
         run: |
           SYS_INC="$EMSDK/upstream/emscripten/cache/sysroot/include"
           SYS_LIB="$EMSDK/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten"
-          CTR_H=$(find "$(pwd)/stk-code" -name "ctr_drbg.h" -print -quit)
-          MBED_INC=$(dirname "$(dirname "$CTR_H")")
-          MBED_DIR=$(dirname "$MBED_INC")
-          echo "Found MbedTLS include at: $MBED_INC"
+          MBED_INC="$(pwd)/mbedtls-src/include"
           mkdir -p /tmp/mbed_objs
-          for cfile in "$MBED_DIR"/library/*.c; do
+          for cfile in mbedtls-src/library/*.c; do
             emcc -O2 -I"$MBED_INC" -c "$cfile" -o "/tmp/mbed_objs/$(basename "$cfile").o"
           done
           emar rcs "$SYS_LIB/libmbedtls_all.a" /tmp/mbed_objs/*.o
