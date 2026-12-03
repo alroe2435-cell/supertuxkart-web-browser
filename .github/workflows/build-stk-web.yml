@@ -68,7 +68,16 @@ jobs:
         run: |
           SYS_INC="$EMSDK/upstream/emscripten/cache/sysroot/include"
           SYS_LIB="$EMSDK/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten"
-          MBED_INC="${{ github.workspace }}/stk-code/lib/mbedtls/include"
+          CTR_H=$(find "$(pwd)/stk-code" -name "ctr_drbg.h" -print -quit)
+          MBED_INC=$(dirname "$(dirname "$CTR_H")")
+          MBED_DIR=$(dirname "$MBED_INC")
+          echo "Found MbedTLS include at: $MBED_INC"
+          mkdir -p /tmp/mbed_objs
+          for cfile in "$MBED_DIR"/library/*.c; do
+            emcc -O2 -I"$MBED_INC" -c "$cfile" -o "/tmp/mbed_objs/$(basename "$cfile").o"
+          done
+          emar rcs "$SYS_LIB/libmbedtls_all.a" /tmp/mbed_objs/*.o
+
           cd stk-code
           mkdir build-web && cd build-web
           set -o pipefail
@@ -114,7 +123,7 @@ jobs:
             -DOPENSSL_SSL_LIBRARY="$SYS_LIB/libssl.a" \
             -DOPENSSL_CRYPTO_LIBRARY="$SYS_LIB/libcrypto.a" \
             -DCMAKE_CXX_FLAGS="-I$MBED_INC -DENABLE_CRYPTO_ANY=1 -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1" \
-            -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1 -lopenal -sALLOW_MEMORY_GROWTH=1 --preload-file ../data@/data" \
+            -DCMAKE_EXE_LINKER_FLAGS="-lmbedtls_all -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1 -lopenal -sALLOW_MEMORY_GROWTH=1 --preload-file ../data@/data" \
             -DSTK_DATA_DIR="/data"
 
           emmake make -j4 2>&1 | tee make.log || {
