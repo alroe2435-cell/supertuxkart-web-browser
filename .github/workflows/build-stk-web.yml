@@ -32,10 +32,15 @@ jobs:
         run: |
           gh repo clone supertuxkart/stk-code stk-code -- --depth 1
           mkdir -p /tmp/stk-rel
-          gh release download -R supertuxkart/stk-code --pattern "*linux*.tar.xz" -D /tmp/stk-rel
-          tar -xf /tmp/stk-rel/*.tar.xz -C /tmp/stk-rel --strip-components=1
-          cp -r /tmp/stk-rel/data/* stk-code/data/
-          find stk-code/data/tracks -mindepth 1 -maxdepth 1 ! -name "sandtrack" ! -name "overworld" -exec rm -rf {} +
+          gh release download -R supertuxkart/stk-code --pattern "*linux*" -D /tmp/stk-rel || true
+          for f in /tmp/stk-rel/*; do
+            case "$f" in
+              *.tar.xz|*.tar.gz|*.tgz) tar -xf "$f" -C /tmp/stk-rel --strip-components=1 ;;
+              *.zip) unzip -q "$f" -d /tmp/stk-rel ;;
+            esac
+          done
+          [ -d /tmp/stk-rel/data ] && cp -rn /tmp/stk-rel/data/* stk-code/data/ || true
+          find stk-code/data/tracks -mindepth 1 -maxdepth 1 ! -name "sandtrack" ! -name "overworld" -exec rm -rf {} + || true
 
       - name: Configure & Build SuperTuxKart for WebGL
         run: |
