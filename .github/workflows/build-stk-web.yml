@@ -46,7 +46,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh repo clone supertuxkart/stk-code stk-code -- --depth 1
+          gh repo clone supertuxkart/stk-code stk-code -- --depth 1 --recurse-submodules --shallow-submodules
           sed -i 's/find_package(CURL REQUIRED)/find_package(CURL)/g' stk-code/CMakeLists.txt
           sed -i 's/find_package(OpenSSL REQUIRED)/find_package(OpenSSL)/g' stk-code/CMakeLists.txt
           sed -i 's/Threads::Threads//g' stk-code/lib/angelscript/projects/cmake/CMakeLists.txt
