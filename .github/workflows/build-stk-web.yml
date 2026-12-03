@@ -42,7 +42,7 @@ jobs:
           emar rcs "$SYS_LIB/libpthread.a" /tmp/stub.o
           emar rcs "$SYS_LIB/libresolv.a" /tmp/stub.o
 
-      - name: Clone SuperTuxKart, MbedTLS & Download Assets
+      - name: Clone SuperTuxKart, MbedTLS & Patch Curl
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -55,6 +55,18 @@ jobs:
           sed -i 's/crypto_openssl.hpp/crypto_mbedtls.hpp/g' stk-code/src/network/crypto.hpp
           sed -i 's/ENABLE_CRYPTO_MBEDTLS/ENABLE_CRYPTO_ANY/g' stk-code/src/network/crypto_mbedtls.hpp stk-code/src/network/crypto_mbedtls.cpp
           echo "" > stk-code/src/network/crypto_openssl.cpp
+
+          cat > stk-code/src/online/http_request_curl.cpp << 'EOF'
+          #include "online/http_request.hpp"
+          namespace Online {
+          void HTTPRequest::init() {}
+          void HTTPRequest::deinit() {}
+          void HTTPRequest::prepareOperation() {}
+          void HTTPRequest::operation() { m_curl_code = 1; }
+          void HTTPRequest::afterOperation() {}
+          }
+          EOF
+
           mkdir -p /tmp/stk-rel
           gh release download -R supertuxkart/stk-code --pattern "*linux*" -D /tmp/stk-rel || true
           for f in /tmp/stk-rel/*; do
