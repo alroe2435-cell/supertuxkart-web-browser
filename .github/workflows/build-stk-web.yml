@@ -21,20 +21,18 @@ jobs:
       - name: Checkout Repo
         uses: actions/checkout@v4
 
-      - name: Install Subversion for Assets
-        run: sudo apt-get update && sudo apt-get install -y subversion
-
       - name: Setup Emscripten SDK
         uses: mymindstorm/setup-emsdk@v14
         with:
           version: '3.1.56'
 
-      - name: Clone SuperTuxKart Code & Minimal Assets
+      - name: Clone SuperTuxKart Code & Assets from GitHub
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh repo clone supertuxkart/stk-code stk-code -- --depth 1
-          svn export --force https://sf.net stk-code/data
+          gh repo clone supertuxkart/stk-assets stk-assets -- --depth 1
+          cp -r stk-assets/* stk-code/data/
           find stk-code/data/tracks -mindepth 1 -maxdepth 1 ! -name "sandtrack" ! -name "overworld" -exec rm -rf {} +
 
       - name: Configure & Build SuperTuxKart for WebGL
