@@ -52,6 +52,7 @@ jobs:
           sed -i 's/Threads::Threads//g' stk-code/lib/angelscript/projects/cmake/CMakeLists.txt
           sed -i 's/typedef int socklen_t;//g' stk-code/lib/enet/unix.c
           sed -i 's/crypto_openssl.hpp/crypto_mbedtls.hpp/g' stk-code/src/network/crypto.hpp
+          sed -i 's/ENABLE_CRYPTO_MBEDTLS/ENABLE_CRYPTO_ANY/g' stk-code/src/network/crypto_mbedtls.hpp stk-code/src/network/crypto_mbedtls.cpp
           mkdir -p /tmp/stk-rel
           gh release download -R supertuxkart/stk-code --pattern "*linux*" -D /tmp/stk-rel || true
           for f in /tmp/stk-rel/*; do
@@ -111,7 +112,7 @@ jobs:
             -DOPENSSL_INCLUDE_DIR="$SYS_INC" \
             -DOPENSSL_SSL_LIBRARY="$SYS_LIB/libssl.a" \
             -DOPENSSL_CRYPTO_LIBRARY="$SYS_LIB/libcrypto.a" \
-            -DCMAKE_CXX_FLAGS="-sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1" \
+            -DCMAKE_CXX_FLAGS="-DENABLE_CRYPTO_ANY=1 -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1" \
             -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1 -lopenal -sALLOW_MEMORY_GROWTH=1 --preload-file ../data@/data" \
             -DSTK_DATA_DIR="/data"
 
