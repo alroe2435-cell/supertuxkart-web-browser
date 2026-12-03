@@ -59,7 +59,7 @@ jobs:
             -DUSE_WIIUSE=OFF \
             -DUSE_SQLITE3=OFF \
             -DUSE_CRYPTO_OPENSSL=OFF \
-            -DUSE_CURL=OFF \
+            -DNO_CURL=ON \
             -DNO_SHADERS=ON \
             -DNO_SHADERC=ON \
             -DSDL2_INCLUDE_DIR="$SYS_INC" \
