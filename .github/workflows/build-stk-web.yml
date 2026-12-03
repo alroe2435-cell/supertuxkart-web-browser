@@ -26,13 +26,15 @@ jobs:
         with:
           version: '3.1.56'
 
-      - name: Clone SuperTuxKart Code & Assets from GitHub
+      - name: Clone SuperTuxKart Code & Download Release Assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh repo clone supertuxkart/stk-code stk-code -- --depth 1
-          gh repo clone supertuxkart/stk-assets stk-assets -- --depth 1
-          cp -r stk-assets/* stk-code/data/
+          mkdir -p /tmp/stk-rel
+          gh release download -R supertuxkart/stk-code --pattern "*linux*.tar.xz" -D /tmp/stk-rel
+          tar -xf /tmp/stk-rel/*.tar.xz -C /tmp/stk-rel --strip-components=1
+          cp -r /tmp/stk-rel/data/* stk-code/data/
           find stk-code/data/tracks -mindepth 1 -maxdepth 1 ! -name "sandtrack" ! -name "overworld" -exec rm -rf {} +
 
       - name: Configure & Build SuperTuxKart for WebGL
