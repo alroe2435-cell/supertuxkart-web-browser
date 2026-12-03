@@ -50,6 +50,7 @@ jobs:
           sed -i 's/find_package(CURL REQUIRED)/find_package(CURL)/g' stk-code/CMakeLists.txt
           sed -i 's/find_package(OpenSSL REQUIRED)/find_package(OpenSSL)/g' stk-code/CMakeLists.txt
           sed -i 's/Threads::Threads//g' stk-code/lib/angelscript/projects/cmake/CMakeLists.txt
+          sed -i 's/typedef int socklen_t;//g' stk-code/lib/enet/unix.c
           mkdir -p /tmp/stk-rel
           gh release download -R supertuxkart/stk-code --pattern "*linux*" -D /tmp/stk-rel || true
           for f in /tmp/stk-rel/*; do
