@@ -31,11 +31,15 @@ jobs:
           embuilder build sdl2 libjpeg libpng ogg vorbis zlib freetype harfbuzz
           SYS_INC="$EMSDK/upstream/emscripten/cache/sysroot/include"
           SYS_LIB="$EMSDK/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten"
-          mkdir -p "$SYS_INC/curl"
+          mkdir -p "$SYS_INC/curl" "$SYS_INC/openssl"
           echo 'typedef void CURL; typedef int CURLcode; #define CURLE_OK 0' > "$SYS_INC/curl/curl.h"
+          echo '#define OPENSSL_VERSION_NUMBER 0x10101000L' > "$SYS_INC/openssl/opensslv.h"
+          touch "$SYS_INC/openssl/evp.h" "$SYS_INC/openssl/sha.h" "$SYS_INC/openssl/aes.h" "$SYS_INC/openssl/err.h" "$SYS_INC/openssl/pem.h" "$SYS_INC/openssl/rsa.h" "$SYS_INC/openssl/rand.h"
           echo 'void stk_stub(void) {}' > /tmp/stub.c
           emcc -c /tmp/stub.c -o /tmp/stub.o
           emar rcs "$SYS_LIB/libcurl.a" /tmp/stub.o
+          emar rcs "$SYS_LIB/libssl.a" /tmp/stub.o
+          emar rcs "$SYS_LIB/libcrypto.a" /tmp/stub.o
           emar rcs "$SYS_LIB/libpthread.a" /tmp/stub.o
           emar rcs "$SYS_LIB/libresolv.a" /tmp/stub.o
 
@@ -45,6 +49,7 @@ jobs:
         run: |
           gh repo clone supertuxkart/stk-code stk-code -- --depth 1
           sed -i 's/find_package(CURL REQUIRED)/find_package(CURL)/g' stk-code/CMakeLists.txt
+          sed -i 's/find_package(OpenSSL REQUIRED)/find_package(OpenSSL)/g' stk-code/CMakeLists.txt
           sed -i 's/Threads::Threads//g' stk-code/lib/angelscript/projects/cmake/CMakeLists.txt
           sed -i 's/typedef int socklen_t;//g' stk-code/lib/enet/unix.c
           mkdir -p /tmp/stk-rel
@@ -103,6 +108,9 @@ jobs:
             -DOPENAL_LIBRARY="$SYS_LIB/libopenal.a" \
             -DCURL_INCLUDE_DIR="$SYS_INC" \
             -DCURL_LIBRARY="$SYS_LIB/libcurl.a" \
+            -DOPENSSL_INCLUDE_DIR="$SYS_INC" \
+            -DOPENSSL_SSL_LIBRARY="$SYS_LIB/libssl.a" \
+            -DOPENSSL_CRYPTO_LIBRARY="$SYS_LIB/libcrypto.a" \
             -DCMAKE_CXX_FLAGS="-sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1" \
             -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1 -lopenal -sALLOW_MEMORY_GROWTH=1 --preload-file ../data@/data" \
             -DSTK_DATA_DIR="/data"
