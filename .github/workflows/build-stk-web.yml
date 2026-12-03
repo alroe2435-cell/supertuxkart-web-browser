@@ -26,7 +26,7 @@ jobs:
         with:
           version: '3.1.56'
 
-      - name: Prebuild Emscripten Ports (SDL2, JPEG, PNG, ZLIB, Audio)
+      - name: Prebuild Emscripten Ports (All Libraries)
         run: |
           embuilder build sdl2 libjpeg libpng ogg vorbis zlib freetype harfbuzz
 
@@ -58,6 +58,7 @@ jobs:
             -DUSE_WIIUSE=OFF \
             -DUSE_SQLITE3=OFF \
             -DUSE_CRYPTO_OPENSSL=OFF \
+            -DUSE_CURL=OFF \
             -DNO_SHADERS=ON \
             -DNO_SHADERC=ON \
             -DSDL2_INCLUDE_DIR="$SYS_INC" \
@@ -68,10 +69,24 @@ jobs:
             -DPNG_LIBRARY="$SYS_LIB/libpng.a" \
             -DZLIB_INCLUDE_DIR="$SYS_INC" \
             -DZLIB_LIBRARY="$SYS_LIB/libz.a" \
+            -DFREETYPE_FOUND=TRUE \
             -DFREETYPE_INCLUDE_DIRS="$SYS_INC/freetype2" \
+            -DFREETYPE_INCLUDE_DIR_ft2build="$SYS_INC/freetype2" \
+            -DFREETYPE_INCLUDE_DIR_freetype2="$SYS_INC/freetype2" \
             -DFREETYPE_LIBRARY="$SYS_LIB/libfreetype.a" \
+            -DFREETYPE_LIBRARIES="$SYS_LIB/libfreetype.a" \
+            -DHARFBUZZ_FOUND=TRUE \
+            -DHARFBUZZ_INCLUDE_DIRS="$SYS_INC/harfbuzz" \
+            -DHARFBUZZ_LIBRARIES="$SYS_LIB/libharfbuzz.a" \
+            -DOGG_INCLUDE_DIR="$SYS_INC" \
+            -DOGG_LIBRARY="$SYS_LIB/libogg.a" \
+            -DVORBIS_INCLUDE_DIR="$SYS_INC" \
+            -DVORBIS_LIBRARY="$SYS_LIB/libvorbis.a" \
+            -DVORBISFILE_LIBRARY="$SYS_LIB/libvorbisfile.a" \
+            -DOPENAL_INCLUDE_DIR="$SYS_INC/AL" \
+            -DOPENAL_LIBRARY="$SYS_LIB/libopenal.a" \
             -DCMAKE_CXX_FLAGS="-sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1" \
-            -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1 -sALLOW_MEMORY_GROWTH=1 --preload-file ../data@/data" \
+            -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1 -lopenal -sALLOW_MEMORY_GROWTH=1 --preload-file ../data@/data" \
             -DSTK_DATA_DIR="/data"
           emmake make -j4
 
