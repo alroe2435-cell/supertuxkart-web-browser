@@ -68,6 +68,7 @@ jobs:
         run: |
           SYS_INC="$EMSDK/upstream/emscripten/cache/sysroot/include"
           SYS_LIB="$EMSDK/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten"
+          MBED_INC="${{ github.workspace }}/stk-code/lib/mbedtls/include"
           cd stk-code
           mkdir build-web && cd build-web
           set -o pipefail
@@ -112,7 +113,7 @@ jobs:
             -DOPENSSL_INCLUDE_DIR="$SYS_INC" \
             -DOPENSSL_SSL_LIBRARY="$SYS_LIB/libssl.a" \
             -DOPENSSL_CRYPTO_LIBRARY="$SYS_LIB/libcrypto.a" \
-            -DCMAKE_CXX_FLAGS="-DENABLE_CRYPTO_ANY=1 -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1" \
+            -DCMAKE_CXX_FLAGS="-I$MBED_INC -DENABLE_CRYPTO_ANY=1 -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1" \
             -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1 -lopenal -sALLOW_MEMORY_GROWTH=1 --preload-file ../data@/data" \
             -DSTK_DATA_DIR="/data"
 
