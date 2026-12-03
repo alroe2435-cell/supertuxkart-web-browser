@@ -42,7 +42,7 @@ jobs:
           emar rcs "$SYS_LIB/libpthread.a" /tmp/stub.o
           emar rcs "$SYS_LIB/libresolv.a" /tmp/stub.o
 
-      - name: Clone SuperTuxKart, MbedTLS & Patch Curl
+      - name: Clone SuperTuxKart, MbedTLS & Download Assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -55,18 +55,6 @@ jobs:
           sed -i 's/crypto_openssl.hpp/crypto_mbedtls.hpp/g' stk-code/src/network/crypto.hpp
           sed -i 's/ENABLE_CRYPTO_MBEDTLS/ENABLE_CRYPTO_ANY/g' stk-code/src/network/crypto_mbedtls.hpp stk-code/src/network/crypto_mbedtls.cpp
           echo "" > stk-code/src/network/crypto_openssl.cpp
-
-          cat > stk-code/src/online/http_request_curl.cpp << 'EOF'
-          #include "online/http_request.hpp"
-          namespace Online {
-          void HTTPRequest::init() {}
-          void HTTPRequest::deinit() {}
-          void HTTPRequest::prepareOperation() {}
-          void HTTPRequest::operation() { m_curl_code = 1; }
-          void HTTPRequest::afterOperation() {}
-          }
-          EOF
-
           mkdir -p /tmp/stk-rel
           gh release download -R supertuxkart/stk-code --pattern "*linux*" -D /tmp/stk-rel || true
           for f in /tmp/stk-rel/*; do
@@ -77,6 +65,75 @@ jobs:
           done
           [ -d /tmp/stk-rel/data ] && cp -rn /tmp/stk-rel/data/* stk-code/data/ || true
           find stk-code/data/tracks -mindepth 1 -maxdepth 1 ! -name "sandtrack" ! -name "overworld" -exec rm -rf {} + || true
+
+      - name: Generate full libcurl stub header
+        run: |
+          SYS_INC="$EMSDK/upstream/emscripten/cache/sysroot/include"
+          mkdir -p "$SYS_INC/curl"
+
+          # Auto-generate every CURL constant the STK sources use
+          grep -rhoE '\bCURL[A-Z]*_[A-Z0-9_]+\b' stk-code/src | sort -u \
+            | grep -vE '^(CURLE_OK|CURLM_OK|CURLM_CALL_MULTI_PERFORM|CURLMSG_DONE)$' \
+            | awk '{printf "#ifndef %s\n#define %s %d\n#endif\n",$1,$1,1000+NR}' \
+            > "$SYS_INC/curl/curl_consts.h"
+
+          cat > "$SYS_INC/curl/curl.h" << 'EOF'
+          #ifndef STK_CURL_STUB_H
+          #define STK_CURL_STUB_H
+          #include <stddef.h>
+          #include <stdlib.h>
+          #include <string.h>
+
+          typedef void CURL;
+          typedef void CURLM;
+          typedef void CURLSH;
+          typedef int CURLcode;
+          typedef int CURLMcode;
+          typedef int CURLoption;
+          typedef int CURLMoption;
+          typedef int CURLINFO;
+          typedef int CURLMSG;
+          typedef long long curl_off_t;
+
+          #define CURLE_OK 0
+          #define CURLM_OK 0
+          #define CURLM_CALL_MULTI_PERFORM (-1)
+          #define CURLMSG_DONE 1
+
+          struct curl_slist { char *data; struct curl_slist *next; };
+          typedef struct CURLMsg {
+            CURLMSG msg;
+            CURL *easy_handle;
+            union { void *whatever; CURLcode result; } data;
+          } CURLMsg;
+
+          #include "curl_consts.h"
+
+          static inline CURLcode curl_global_init(long) { return 0; }
+          static inline void curl_global_cleanup(void) {}
+          static inline const char *curl_version(void) { return "stub"; }
+          static inline CURL *curl_easy_init(void) { return NULL; }
+          static inline void curl_easy_cleanup(CURL *) {}
+          static inline void curl_easy_reset(CURL *) {}
+          static inline CURLcode curl_easy_setopt(CURL *, CURLoption, ...) { return 0; }
+          static inline CURLcode curl_easy_getinfo(CURL *, CURLINFO, ...) { return 0; }
+          static inline CURLcode curl_easy_perform(CURL *) { return 1; }
+          static inline const char *curl_easy_strerror(CURLcode) { return "networking disabled"; }
+          static inline char *curl_easy_escape(CURL *, const char *s, int) { return s ? strdup(s) : NULL; }
+          static inline void curl_free(void *p) { free(p); }
+          static inline struct curl_slist *curl_slist_append(struct curl_slist *l, const char *) { return l; }
+          static inline void curl_slist_free_all(struct curl_slist *) {}
+
+          static inline CURLM *curl_multi_init(void) { return NULL; }
+          static inline CURLMcode curl_multi_cleanup(CURLM *) { return 0; }
+          static inline CURLMcode curl_multi_add_handle(CURLM *, CURL *) { return 0; }
+          static inline CURLMcode curl_multi_remove_handle(CURLM *, CURL *) { return 0; }
+          static inline CURLMcode curl_multi_perform(CURLM *, int *running) { if (running) *running = 0; return 0; }
+          static inline CURLMcode curl_multi_setopt(CURLM *, CURLMoption, ...) { return 0; }
+          static inline CURLMsg *curl_multi_info_read(CURLM *, int *left) { if (left) *left = 0; return NULL; }
+          static inline const char *curl_multi_strerror(CURLMcode) { return "networking disabled"; }
+          #endif
+          EOF
 
       - name: Configure & Build SuperTuxKart for WebGL
         run: |
@@ -133,7 +190,7 @@ jobs:
             -DOPENSSL_INCLUDE_DIR="$SYS_INC" \
             -DOPENSSL_SSL_LIBRARY="$SYS_LIB/libssl.a" \
             -DOPENSSL_CRYPTO_LIBRARY="$SYS_LIB/libcrypto.a" \
-            -DCMAKE_CXX_FLAGS="-I$MBED_INC -DENABLE_CRYPTO_ANY=1 -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1" \
+            -DCMAKE_CXX_FLAGS="-ferror-limit=0 -I$MBED_INC -DENABLE_CRYPTO_ANY=1 -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1" \
             -DCMAKE_EXE_LINKER_FLAGS="-lmbedtls_all -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1 -lopenal -sALLOW_MEMORY_GROWTH=1 --preload-file ../data@/data" \
             -DSTK_DATA_DIR="/data"
 
