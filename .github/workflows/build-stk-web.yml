@@ -207,8 +207,49 @@ jobs:
       - name: Package for GitHub Pages
         run: |
           mkdir -p web_out
-          cp stk-code/build-web/bin/supertuxkart.* web_out/
-          mv web_out/supertuxkart.html web_out/index.html
+          echo "=== Build outputs ==="
+          find stk-code/build-web -maxdepth 3 \( -name "supertuxkart*" -a ! -name "*.cpp*" -a ! -name "*.make" -a ! -name "*.cmake" \) -type f | head -n 20
+          OUT=$(find stk-code/build-web -name "supertuxkart.js" -type f | head -n 1)
+          if [ -z "$OUT" ]; then echo "supertuxkart.js not found"; exit 1; fi
+          OUTDIR=$(dirname "$OUT")
+          cp "$OUTDIR"/supertuxkart.js "$OUTDIR"/supertuxkart.wasm "$OUTDIR"/supertuxkart.data web_out/ 2>/dev/null || cp "$OUTDIR"/supertuxkart.* web_out/
+          if [ -f "$OUTDIR/supertuxkart.html" ]; then
+            cp "$OUTDIR/supertuxkart.html" web_out/index.html
+          else
+            cat > web_out/index.html << 'EOF'
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>SuperTuxKart Web</title>
+          <style>
+            html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: sans-serif; }
+            #status { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 2; font-size: 14px; }
+            canvas { display: block; width: 100vw; height: 100vh; }
+          </style>
+          </head>
+          <body>
+          <div id="status">Loading...</div>
+          <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
+          <script>
+            var statusEl = document.getElementById('status');
+            var Module = {
+              canvas: document.getElementById('canvas'),
+              print: function (t) { console.log(t); },
+              printErr: function (t) { console.error(t); },
+              setStatus: function (t) { statusEl.textContent = t || ''; if (!t) statusEl.style.display = 'none'; },
+              onAbort: function (w) { statusEl.style.display = 'block'; statusEl.textContent = 'Crashed: ' + w; }
+            };
+            window.onerror = function (m) { statusEl.style.display = 'block'; statusEl.textContent = 'Error: ' + m; };
+          </script>
+          <script async src="supertuxkart.js"></script>
+          </body>
+          </html>
+          EOF
+          fi
+          touch web_out/.nojekyll
+          ls -la web_out
 
       - name: Upload Pages Artifact
         uses: actions/upload-pages-artifact@v3
