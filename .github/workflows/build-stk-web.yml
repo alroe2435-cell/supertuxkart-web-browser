@@ -73,6 +73,85 @@ jobs:
           ls -la stk-code/data/textures/ | grep -i noise || true
           find stk-code/data/tracks -mindepth 1 -maxdepth 1 ! -name "sandtrack" ! -name "overworld" -exec rm -rf {} + || true
 
+      - name: Patch SuperTuxKart for single-thread browser build
+        run: |
+          cat > /tmp/patch_stk.py << 'PYEOF'
+          import sys
+
+          def patch(path, old, new):
+              s = open(path).read()
+              if old not in s:
+                  print("PATCH FAILED:", path, "::", old[:60].replace("\n", " "))
+                  sys.exit(1)
+              open(path, "w").write(s.replace(old, new, 1))
+              print("patched", path)
+
+          B = "stk-code/src/"
+
+          # 1. Texture manager: no worker threads, run the jobs inline instead
+          f = B + "graphics/sp/sp_texture_manager.cpp"
+          patch(f,
+          "    for (unsigned i = 0; i < m_max_threaded_load_obj; i++)\n    {\n        m_threaded_load_obj.emplace_back(",
+          "#ifdef __EMSCRIPTEN__\n    for (unsigned i = 0; i < 0; i++)\n#else\n    for (unsigned i = 0; i < m_max_threaded_load_obj; i++)\n#endif\n    {\n        m_threaded_load_obj.emplace_back(")
+
+          patch(f,
+          "void SPTextureManager::checkForGLCommand(bool before_scene)\n{\n",
+          """void SPTextureManager::checkForGLCommand(bool before_scene)
+          {
+          #ifdef __EMSCRIPTEN__
+              // No threads in the browser build: run the texture loading jobs here
+              auto run_threaded_jobs = [this]()
+              {
+                  size_t pending = 0;
+                  {
+                      std::lock_guard<std::mutex> lk(m_thread_obj_mutex);
+                      pending = m_threaded_functions.size();
+                  }
+                  while (pending-- > 0)
+                  {
+                      std::function<bool()> job;
+                      {
+                          std::lock_guard<std::mutex> lk(m_thread_obj_mutex);
+                          if (m_threaded_functions.empty())
+                              break;
+                          job = m_threaded_functions.front();
+                          m_threaded_functions.pop_front();
+                      }
+                      if (!job())
+                      {
+                          std::lock_guard<std::mutex> lk(m_thread_obj_mutex);
+                          m_threaded_functions.push_back(job);
+                      }
+                  }
+              };
+              run_threaded_jobs();
+          #endif
+          """)
+
+          patch(f,
+          "                ul.unlock();\n                std::this_thread::sleep_for(std::chrono::milliseconds(1));\n                continue;",
+          "                ul.unlock();\n#ifdef __EMSCRIPTEN__\n                run_threaded_jobs();\n#else\n                std::this_thread::sleep_for(std::chrono::milliseconds(1));\n#endif\n                continue;")
+
+          # 2. Network thread
+          f = B + "online/request_manager.cpp"
+          patch(f, "        m_thread = std::thread(std::bind(mainLoop, this));",
+          "#ifndef __EMSCRIPTEN__\n        m_thread = std::thread(std::bind(mainLoop, this));\n#endif")
+          patch(f, "        m_thread.join();", "        if (m_thread.joinable()) m_thread.join();")
+
+          # 3. Sound thread
+          f = B + "audio/sfx_manager.cpp"
+          patch(f, "#ifndef __SWITCH__\n        m_thread = std::thread(std::bind(mainLoop, this));",
+          "#if !defined(__SWITCH__) && !defined(__EMSCRIPTEN__)\n        m_thread = std::thread(std::bind(mainLoop, this));")
+          patch(f, "        m_thread.join();", "        if (m_thread.joinable()) m_thread.join();")
+
+          # 4. News thread
+          f = B + "addons/news_manager.cpp"
+          patch(f, "        m_download_thread = std::thread(std::bind(\n            &NewsManager::downloadNews, this));",
+          "#ifndef __EMSCRIPTEN__\n        m_download_thread = std::thread(std::bind(\n            &NewsManager::downloadNews, this));\n#endif")
+          patch(f, "            m_download_thread.join();", "            if (m_download_thread.joinable()) m_download_thread.join();")
+          PYEOF
+          python3 /tmp/patch_stk.py
+
       - name: Generate full libcurl stub header
         run: |
           SYS_INC="$EMSDK/upstream/emscripten/cache/sysroot/include"
