@@ -235,7 +235,7 @@ jobs:
           <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
           <script>
             var logEl = document.getElementById('log');
-            function L(t) { logEl.textContent += t + '\n'; }
+            var lines = []; function L(t) { lines.push(t); if (lines.length > 26) lines.shift(); logEl.textContent = lines.join('\n'); }
             var oldErr = console.error, oldLog = console.log;
             console.error = function () { L('ERR: ' + Array.prototype.join.call(arguments, ' ')); oldErr.apply(console, arguments); };
             console.log = function () { L(Array.prototype.join.call(arguments, ' ')); oldLog.apply(console, arguments); };
@@ -260,7 +260,7 @@ jobs:
               print: function (t) { L(T() + t); },
               printErr: function (t) { L(T() + 'ERR: ' + t); },
               setStatus: function (t) { if (t) L(T() + 'status: ' + t); },
-              monitorRunDependencies: function (n) { L(T() + 'run dependencies left: ' + n); },
+              monitorRunDependencies: function (n) { if (n % 250 === 0) L(T() + 'loading files, left: ' + n); },
               onAbort: function (w) { L(T() + 'ABORT: ' + w); }
             };
 
@@ -270,7 +270,7 @@ jobs:
             s.onerror = function () { L(T() + 'supertuxkart.js FAILED to load'); };
             document.body.appendChild(s);
 
-            setTimeout(function () { L(T() + 'still waiting after 60s'); }, 60000);
+            setInterval(function () { L(T() + 'page alive'); }, 10000);
           </script>
           EOF
           fi
