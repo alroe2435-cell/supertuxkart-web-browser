@@ -235,7 +235,7 @@ jobs:
           <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
           <script>
             var logEl = document.getElementById('log');
-            var lines = []; function L(t) { t = String(t).replace(/\x1b\[[0-9;]*m/g, ''); lines.push(t); if (lines.length > 26) lines.shift(); logEl.textContent = lines.join('\n'); }
+            var lines = []; function L(t) { t = String(t).replace(/\x1b\[[0-9;]*m/g, ''); if (/syscall|tinygettext|FileManager|^\s*$/.test(t)) return; lines.push(t); if (lines.length > 26) lines.shift(); logEl.textContent = lines.join('\n'); }
             var oldErr = console.error, oldLog = console.log;
             console.error = function () { L('ERR: ' + Array.prototype.join.call(arguments, ' ')); oldErr.apply(console, arguments); };
             console.log = function () { L(Array.prototype.join.call(arguments, ' ')); oldLog.apply(console, arguments); };
@@ -255,7 +255,16 @@ jobs:
               }).catch(function (e) { L(f + ': FAILED ' + e); });
             });
 
-            var Module = {
+              var canvasEl = document.getElementById('canvas');
+            canvasEl.addEventListener('webglcontextcreationerror', function (e) { L('WEBGL CONTEXT ERROR: ' + e.statusMessage); });
+            var origGetContext = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+              var r = origGetContext.apply(this, arguments);
+              if (this === canvasEl) L('getContext(' + type + ', ' + JSON.stringify(attrs || {}) + ') -> ' + (r ? 'OK' : 'NULL'));
+              return r;
+            };
+
+          var Module = {
               canvas: document.getElementById('canvas'),
               print: function (t) { L(T() + t); },
               printErr: function (t) { L(T() + 'ERR: ' + t); },
