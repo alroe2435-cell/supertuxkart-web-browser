@@ -194,8 +194,8 @@ jobs:
             -DOPENSSL_INCLUDE_DIR="$SYS_INC" \
             -DOPENSSL_SSL_LIBRARY="$SYS_LIB/libssl.a" \
             -DOPENSSL_CRYPTO_LIBRARY="$SYS_LIB/libcrypto.a" \
-            -DCMAKE_CXX_FLAGS="-ferror-limit=0 -I$MBED_INC -DENABLE_CRYPTO_ANY=1 -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1" \
-            -DCMAKE_EXE_LINKER_FLAGS="-lmbedtls_all -lresolv -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1 -lopenal -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=536870912 -sSTACK_SIZE=5242880 -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=65536 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sFULL_ES3=1 -sASSERTIONS=1 --preload-file ../data@/data" \
+            -DCMAKE_CXX_FLAGS="-fexceptions -ferror-limit=0 -I$MBED_INC -DENABLE_CRYPTO_ANY=1 -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fexceptions -lmbedtls_all -lresolv -sUSE_SDL=2 -sUSE_LIBJPEG=1 -sUSE_LIBPNG=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1 -lopenal -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=536870912 -sSTACK_SIZE=5242880 -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=65536 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sFULL_ES3=1 -sASSERTIONS=1 --preload-file ../data@/data" \
             -DSTK_DATA_DIR="/data"
 
           emmake make -j4 2>&1 | tee make.log || {
@@ -235,7 +235,7 @@ jobs:
           <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
           <script>
             var logEl = document.getElementById('log');
-            var lines = []; function L(t) { lines.push(t); if (lines.length > 26) lines.shift(); logEl.textContent = lines.join('\n'); }
+            var lines = []; function L(t) { t = String(t).replace(/\x1b\[[0-9;]*m/g, ''); lines.push(t); if (lines.length > 26) lines.shift(); logEl.textContent = lines.join('\n'); }
             var oldErr = console.error, oldLog = console.log;
             console.error = function () { L('ERR: ' + Array.prototype.join.call(arguments, ' ')); oldErr.apply(console, arguments); };
             console.log = function () { L(Array.prototype.join.call(arguments, ' ')); oldLog.apply(console, arguments); };
