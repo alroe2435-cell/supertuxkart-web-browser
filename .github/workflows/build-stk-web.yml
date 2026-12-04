@@ -68,6 +68,9 @@ jobs:
             esac
           done
           [ -d /tmp/stk-rel/data ] && cp -rn /tmp/stk-rel/data/* stk-code/data/ || true
+          # master code expects stk_noise_simplex.png, the 1.5 release data only has noise.png
+          [ -f stk-code/data/textures/noise.png ] && cp -n stk-code/data/textures/noise.png stk-code/data/textures/stk_noise_simplex.png || true
+          ls -la stk-code/data/textures/ | grep -i noise || true
           find stk-code/data/tracks -mindepth 1 -maxdepth 1 ! -name "sandtrack" ! -name "overworld" -exec rm -rf {} + || true
 
       - name: Generate full libcurl stub header
